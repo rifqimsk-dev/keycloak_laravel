@@ -1,0 +1,43 @@
+1. INSTALL SOCIALITE :
+composer require laravel/socialite
+composer require socialiteproviders/keycloak
+
+2. EDIT .env
+KEYCLOAK_BASE_URL=http://localhost:8080
+KEYCLOAK_REALM=
+KEYCLOAK_CLIENT_ID=
+KEYCLOAK_CLIENT_SECRET=
+KEYCLOAK_REDIRECT_URI=http://localhost:8000/callback
+
+3. CONTROLLER
+Create KeycloakController
+
+4. ROUTE 
+Route::get('/login', [KeycloakController::class, 'redirectToProvider'])->name('keycloak.redirect');
+Route::get('/callback', [KeycloakController::class, 'handleProviderCallback'])->name('keycloak.callback');
+Route::get('/logout', [KeycloakController::class, 'logout'])->name('keycloak.logout');
+
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware('auth')
+    ->name('dashboard');
+
+5. ADD SERVICE TO config/services.php
+'keycloak' => [
+    'client_id' => env('KEYCLOAK_CLIENT_ID'),
+    'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
+    'redirect' => env('KEYCLOAK_REDIRECT_URI'),
+    'base_url' => env('KEYCLOAK_BASE_URL'), 
+    'realms' => env('KEYCLOAK_REALM'),       
+],
+
+6. ADD EVENT SERVICE PROVIDER ON app/Providers/EventServiceProvider.php
+SocialiteWasCalled::class => [
+    'SocialiteProviders\\Keycloak\\KeycloakExtendSocialite@handle',
+],
+
+7. UBAH Authenticate.php PADA Middleware
+if ($request->expectsJson()) {
+    return null;
+}
+
+return route('keycloak.redirect');
